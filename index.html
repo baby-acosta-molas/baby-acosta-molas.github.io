@@ -64,7 +64,6 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible
   <p class="serif">Te invitamos a la revelación de</p>
   <h1>Baby Acosta Molas</h1>
   <p class="serif" style="margin-top:8px">Sábado 9 de enero · 17 h</p>
-  <p style="margin-top:14px"><button class="sec" id="sonido" aria-pressed="false">🔈 Activar tic tac</button></p>
 </section>
 
 <style>
@@ -83,7 +82,15 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible
     <p><strong>📅 Sábado 9 de enero de 2027</strong><br>🕔 17:00 h</p>
     <p style="margin:12px 0"><strong>📍 Puerto Marco</strong><br>Hernandarias</p>
     <a class="btn" href="https://maps.app.goo.gl/aoDfJpQyLmtpz2ir7?g_st=iw" target="_blank" rel="noopener">Ver ubicación</a>
-    <a class="btn sec" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=Revelaci%C3%B3n+Baby+Acosta+Molas&dates=20270109T200000Z/20270109T230000Z&location=Puerto+Marco,+Hernandarias" target="_blank" rel="noopener">Agendar</a>
+    <a class="btn sec" id="agendar" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=Revelaci%C3%B3n+Baby+Acosta+Molas&dates=20270109T200000Z/20270109T230000Z&location=Puerto+Marco,+Hernandarias" target="_blank" rel="noopener">Agendar</a>
+  </div>
+</section>
+
+<section>
+  <div class="card">
+    <h2>Dress code</h2>
+    <p><strong>Fresco y cómodo</strong></p>
+    <p style="margin-top:8px">🌿 Elegí ropa cómoda y fresca para disfrutar junto al lago. ¡El color lo elegís vos!</p>
   </div>
 </section>
 
@@ -101,7 +108,7 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible
     <button id="nina" aria-pressed="false">🎀<br>Team Niña</button>
     <button id="nino" aria-pressed="false">🧢<br>Team Niño</button>
   </div>
-  <p id="voto" role="status" style="margin-top:14px">Elegí tu equipo y vení vestido de ese color 😉</p>
+  <p id="voto" role="status" style="margin-top:14px"></p>
 </section>
 
 <style>
@@ -129,13 +136,8 @@ input,select{width:100%;font:inherit;padding:12px;border:2px solid #e5dccb;borde
       <label for="nombre">Nombre y apellido</label><input id="nombre" required autocomplete="name">
       <label for="asiste">¿Venís?</label><select id="asiste"><option value="si">¡Sí, ahí estaré!</option><option value="no">No podré ir</option></select>
       <label for="cant">¿Cuántas personas en total?</label><input id="cant" type="number" min="1" max="10" value="1">
-      <p style="margin-top:16px"><button>Preparar mensaje</button></p>
+      <p style="margin-top:16px"><a class="btn" id="wa" href="https://wa.me/595981299007" target="_blank" rel="noopener">Enviar por WhatsApp</a></p>
     </form>
-    <div id="enviar" hidden>
-      <p id="msg" style="margin:12px 0;user-select:all"></p>
-      <a class="btn" id="wa" target="_blank" rel="noopener">Enviar por WhatsApp</a>
-      <button class="sec" id="copiar" type="button">Copiar</button>
-    </div>
   </div>
 </section>
 
@@ -164,21 +166,6 @@ function cuenta(){
 }
 cuenta(); setInterval(cuenta,1000);
 
-let audio, timer, tic = false;
-function click(){
-  const o = audio.createOscillator(), g = audio.createGain(), n = audio.currentTime;
-  tic = !tic; o.type = "square"; o.frequency.value = tic ? 1800 : 1200;
-  g.gain.setValueAtTime(.08,n); g.gain.exponentialRampToValueAtTime(.001,n+.04);
-  o.connect(g).connect(audio.destination); o.start(n); o.stop(n+.05);
-}
-$("sonido").onclick = e => {
-  const on = !timer;
-  if(on){ audio = audio || new (window.AudioContext||window.webkitAudioContext)(); audio.resume(); click(); timer = setInterval(click,1000); }
-  else { clearInterval(timer); timer = null; }
-  e.target.textContent = on ? "🔊 Silenciar tic tac" : "🔈 Activar tic tac";
-  e.target.setAttribute("aria-pressed",on);
-};
-
 function confeti(colores){
   for(let i=0;i<50;i++){
     const c = document.createElement("i"); c.className = "confeti";
@@ -191,8 +178,8 @@ function votar(v,fiesta){
   equipo = v; guardar("equipo",v);
   $("nina").setAttribute("aria-pressed",v==="nina");
   $("nino").setAttribute("aria-pressed",v==="nino");
-  $("voto").textContent = v==="nina" ? "¡Sos del Team Niña! Vení de rosa 🌸" : "¡Sos del Team Niño! Vení de celeste 💙";
-  $("enviar").hidden = true;
+  $("voto").textContent = v==="nina" ? "¡Sos del Team Niña! 🌸" : "¡Sos del Team Niño! 💙";
+  armar();
   if(fiesta) confeti(v==="nina" ? ["#e9a1ab","#f6c9cf","#b98d3e"] : ["#8fbbd9","#c3dcee","#b98d3e"]);
 }
 $("nina").onclick = () => votar("nina",true);
@@ -223,21 +210,26 @@ $("o0").onclick = () => responder(0);
 $("o1").onclick = () => responder(1);
 mostrar();
 
-let texto = "";
-$("rsvp").onsubmit = e => {
-  e.preventDefault();
-  const n = $("nombre").value.trim(); if(!n) return;
-  texto = $("asiste").value==="si"
+function armar(){
+  const n = $("nombre").value.trim();
+  let texto = $("asiste").value==="si"
     ? `¡Hola! Soy ${n} y confirmo mi presencia en la revelación de Baby Acosta Molas. Somos ${$("cant").value || 1}.`
     : `¡Hola! Soy ${n}. No podré ir a la revelación de Baby Acosta Molas, pero les mando un abrazo.`;
   if(equipo) texto += ` Mi voto: Team ${equipo==="nina"?"Niña 🎀":"Niño 🧢"}.`;
-  $("msg").textContent = texto;
   $("wa").href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
-  $("copiar").textContent = "Copiar";
-  $("enviar").hidden = false;
+}
+$("rsvp").oninput = armar;
+$("rsvp").onsubmit = e => { e.preventDefault(); $("wa").click(); };
+$("wa").onclick = e => {
+  if(!$("nombre").value.trim()){ e.preventDefault(); $("nombre").reportValidity(); $("nombre").focus(); return; }
+  armar();
 };
-$("rsvp").oninput = () => $("enviar").hidden = true;
-$("copiar").onclick = () => navigator.clipboard.writeText(texto).then(()=>$("copiar").textContent="¡Copiado!").catch(()=>$("copiar").textContent="Mantené el texto para copiar");
+armar();
+
+// En iPhone, iPad y Mac se abre el calendario de Apple; en el resto, Google Calendar.
+if(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)){
+  const a = $("agendar"); a.href = "evento.ics"; a.removeAttribute("target");
+}
 </script>
 </body>
 </html>
